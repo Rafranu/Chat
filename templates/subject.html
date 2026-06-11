@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block header %}
+
+<h1>{% block title %} {{ subject_name }} {% endblock %} </h1>
+<p style="font-size:16px;">'{{ content }}'</p>
+
+
+{% endblock %}
+
+{% block content%}
+
+{% if session.username %}
+
+
+{% if require == 1 and hasRight != True and session.admin != True %}
+
+<div>
+    <h2>Esta área está protegida por contraseña</h2>
+    <form action="/subject_login" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+        <fieldset>
+            <legend>Acceder a {{ subject_name }}</legend>
+            <input type="hidden" name="id" value="{{ id }}">
+            <p>Contraseña:<br>
+                <input type="password" name="password" required></p>
+            <input type="submit" value="Iniciar sesión">
+        </fieldset>
+    </form>
+</div>
+
+<!-- Has right to room or room is public -->
+{% else %}
+
+<p>Puedes crear una nueva sala <a href="/create/id={{ id }}">aquí</a></p>
+
+
+<div class="grid-wrapper">
+
+    {% if rooms is defined and rooms|length > 0 %}
+
+    <h3 style="text-align: center;">Entra en una sala para chatear</h3>
+
+    <ul class="grid-list">
+        {% for room in rooms %}
+        <a href="{{ url_for('room', id=room[0]) }}">
+            <li>
+                <p>
+                    {{ room[1] }}
+                </p>
+            </li>
+            {% endfor %}
+        </a>
+    </ul>
+    {% else %}
+    <p>{{ subject_name }} aún no tiene salas</p>
+    {% endif %}
+</div>
+
+
+{% endif%}
+
+<!-- If not logged in-->
+{% else %}
+
+    <p>
+    Inicia sesión para ver las salas
+    <br>
+    <a href="/">Inicia sesión</a>
+    <br>
+    o
+    <br>
+    <a href="/register">Regístrate</a>
+</p>
+
+{% endif %}
+
+{% endblock %}

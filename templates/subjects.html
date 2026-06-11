@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %} Temas {% endblock %}
+
+{% block header %}
+
+<h1> Temas </h1>
+
+{% endblock %}
+
+{% block content%}
+
+{% if session.username %}
+
+<p>Puedes crear un nuevo tema <a href="/create/id=0">aquí</a></p>
+
+<div class="grid-wrapper">
+
+    {% if subjects is defined %}
+
+    <h3 style="text-align: center;">Selecciona un tema</h3>
+
+    <ul class="grid-list">
+
+        {% for subject in subjects %}
+
+        {% if subject[2] ==  0 %}
+
+        <a href="{{ url_for('subject', id=subject[0]) }}">
+            <li>
+                <p>{{ subject[1] }}</p>
+            </li>
+        </a>
+
+        <!-- Subject is not public -->
+        {% else %}
+        <a href="{{ url_for('subject', id=subject[0]) }}">
+            <li>
+                <p>{{ subject[1] }} 🔐</p>
+            </li>
+        </a>
+        {% endif %}
+
+        {% endfor %}
+
+    </ul>
+
+    {% endif %}
+
+</div>
+
+<!-- If not logged in-->
+{% else %}
+
+<div>
+    <p>Debes iniciar sesión para ver los temas</p>
+    <a href="/">Inicia sesión</a>
+    <br>
+    o
+    <br>
+    <a href="/">Regístrate</a>
+</div>
+
+{% endif %}
+
+{% endblock %}

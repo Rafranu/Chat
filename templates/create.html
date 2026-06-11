@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %} Crear {% endblock %}
+
+{% block header %}
+<h1>Crear</h1>
+{% endblock %}
+
+{% block content %}
+
+{% if session.username %}
+
+{% if id > 0 %}
+
+<h2>Sala</h2>
+<form action="/create_room" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <fieldset>
+        <legend>Nueva sala</legend>
+        <p>Nombre:<br>
+            <input type="text" name="room_name" maxlength="30" autocomplete="off" required></p>
+        <input type="hidden" name="subject_id" value="{{ id }}">
+        <input type="submit" value="Crear">
+    </fieldset>
+</form>
+
+<!-- If /id == 0 -->
+{% else %}
+
+<h2>Tema</h2>
+<form action="/create_subject" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <fieldset>
+        <legend>Nuevo tema</legend>
+        <p>Nombre:<br>
+            <input type="text" name="subject_name" autocomplete="off" maxlength="20" required></p>
+        <p>Descripción:<br>
+            <textarea name="content" rows="3" cols="40" maxlength="80" autocomplete="off" required></textarea></p>
+        <p>¿Requiere contraseña?:<br>
+            <label>
+                <input type="radio" id="require_yes" name="require" value="1" required>
+                Sí
+            </label>
+            <label>
+                <input type="radio" id="require_no" name="require" value="0">
+                No
+            </label></p>
+        <p>Contraseña:<br>
+            <input type="password" name="password" maxlength="40" autocomplete="off "></p>
+        <input type="submit" value="Crear">
+    </fieldset>
+</form>
+
+{% endif %}
+
+<!-- If not logged in-->
+{% else %}
+
+<p> Inicia sesión para ver las salas</p>
+<br>
+<a href="/">Inicia sesión</a>
+<br>
+o
+<br>
+<a href="/register">Regístrate</a>
+
+{% endif %}
+
+{% endblock %}

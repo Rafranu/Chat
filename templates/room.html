@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block header %}
+<h1>{% block title %} {{ name }} {% endblock %} </h1>
+<p>{{ content }}</p>
+
+{% if owner == session.username or session.admin %}
+<p>
+    Puedes eliminar mensajes de esta sala <br>
+    o
+    eliminar la sala
+<form action="/delete_room" method="POST">
+    <input type="hidden" name="room_id" value="{{ id }}">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    
+    <input type="submit" value="Eliminar">
+</form>
+</p>
+
+{% else %}
+
+<p>Propietario: <b style="font-size: 22px; color: #eb5e28;">{{ owner }}</b></p>
+
+{% endif %}
+
+{% endblock %}
+
+{% block content%}
+
+{% if session.username %}
+
+
+
+{% if messages is defined %}
+<h3>Mensajes</h3>
+<div class="chat-wrapper">
+    {% for message in messages %}
+    <!-- If users message or users room or admin session -->
+    {% if message[1] == session.username or session.username == owner or session.admin %}
+
+    <ul class="message-list">
+        <li>
+            <form action="/delete_message" method="POST">
+                <p class="message-paragraph">
+                    <input type="hidden" name="message_id" value=" {{ message[3] }}">
+                    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                    <input type="submit" value="Eliminar">
+                    <b>{{message[1]}}</b>
+                    {{ message[0]}}
+                    {% if message[4] %}
+                        {% set fname = message[4] %}
+                        {% set ext = fname.rsplit('.', 1)[-1]|lower %}
+                        {% if ext in ['png','jpg','jpeg','gif'] %}
+                            <div><img src="{{ url_for('static', filename='uploads/' ~ fname) }}" alt="adjunto" style="max-width:300px;max-height:300px"></div>
+                        {% else %}
+                            <div><a href="{{ url_for('static', filename='uploads/' ~ fname) }}" download>Descargar adjunto</a></div>
+                        {% endif %}
+                    {% endif %}
+                    <span>{{message[2].strftime('%d-%m-%y')}}</span>
+                </p>
+            </form>
+        </li>
+    </ul>
+
+    <!-- If message is not users -->
+    {% else %}
+    <ul class="message-list">
+        <li>
+            <p class="message-paragraph">
+                <b>{{message[1]}}</b>
+                {{ message[0] }}
+                {% if message[4] %}
+                    {% set fname = message[4] %}
+                    {% set ext = fname.rsplit('.', 1)[-1]|lower %}
+                    {% if ext in ['png','jpg','jpeg','gif'] %}
+                        <div><img src="{{ url_for('static', filename='uploads/' ~ fname) }}" alt="adjunto" style="max-width:300px;max-height:300px"></div>
+                    {% else %}
+                        <div><a href="{{ url_for('static', filename='uploads/' ~ fname) }}" download>Descargar adjunto</a></div>
+                    {% endif %}
+                {% endif %}
+                <span>{{message[2].strftime('%d-%m-%y')}}</span>
+            </p>
+        </li>
+    </ul>
+    {% endif %}
+
+    {% endfor %}
+</div>
+
+<!-- Room has no messages -->
+{% else %}
+
+<div>
+    <p>Aún no hay mensajes</p>
+    <br>
+</div>
+
+{% endif %}
+
+
+
+<form action="/send" method="POST" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <input type="hidden" name="room_id" value="{{ id }}">
+
+    <div class="textarea-wrapper">
+        <input type="text" placeholder="Escribe un mensaje.." name="content" autocomplete="off" maxlength="1200" required>
+        <input type="file" name="file" accept="image/*,application/pdf,.txt,.zip,.doc,.docx">
+        <input type="submit" value="Enviar">
+    </div>
+
+</form>
+
+<!-- If not logged in-->
+{% else %}
+
+<p> Debes iniciar sesión para enviar mensajes en esta sala.</p>
+<br>
+<a href="/">Inicia sesión</a>
+<br>
+o
+<br>
+<a href="/register">Regístrate</a>
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Real-time updates: prefer EventSource (SSE), fallback to polling
+(()=>{
+    const roomId = {{ id }};
+    let lastId = 0;
+    // initialize lastId from rendered messages
+    (function initLast(){
+        const msgs = document.querySelectorAll('.message-list input[name="message_id"]');
+        if(msgs.length){
+            lastId = Math.max(...Array.from(msgs).map(i=>parseInt(i.value||0)||0));
+        }
+    })();
+
+    function renderMessage(m){
+        const ul = document.createElement('ul'); ul.className='message-list';
+        const li = document.createElement('li');
+        const p = document.createElement('p'); p.className='message-paragraph';
+        const b = document.createElement('b'); b.textContent = m.username;
+        p.appendChild(b);
+        p.appendChild(document.createTextNode(' ' + m.content));
+        if(m.attachment){
+            const ext = m.attachment.split('.').pop().toLowerCase();
+            if(['png','jpg','jpeg','gif'].includes(ext)){
+                const img = document.createElement('img');
+                img.src = '/static/uploads/' + m.attachment;
+                img.style.maxWidth='300px'; img.style.maxHeight='300px';
+                p.appendChild(document.createElement('br'));
+                p.appendChild(img);
+            } else {
+                const a = document.createElement('a'); a.href='/static/uploads/'+m.attachment; a.download = m.attachment; a.textContent = 'Descargar adjunto';
+                p.appendChild(document.createElement('br'));
+                p.appendChild(a);
+            }
+        }
+        const span = document.createElement('span');
+        span.textContent = m.created_at ? new Date(m.created_at).toLocaleString() : '';
+        p.appendChild(span);
+        li.appendChild(p); ul.appendChild(li);
+        return ul;
+    }
+
+    // Try SSE first
+    if(window.EventSource){
+        try{
+            const es = new EventSource(`/stream/${roomId}`);
+            es.onmessage = function(e){
+                try{
+                    const m = JSON.parse(e.data);
+                    const wrapper = document.querySelector('.chat-wrapper');
+                    wrapper.appendChild(renderMessage(m));
+                    lastId = Math.max(lastId, m.id || lastId);
+                }catch(err){ console.error('sse parse', err) }
+            };
+            es.onerror = function(err){ console.error('SSE error', err) };
+            return; // SSE active, skip polling
+        }catch(e){
+            console.warn('SSE unavailable, falling back to polling', e);
+        }
+    }
+
+    // Fallback to polling
+    async function poll(){
+        try{
+            const res = await fetch(`/messages/${roomId}.json`);
+            if(!res.ok) return;
+            const data = await res.json();
+            if(!Array.isArray(data) || data.length===0) return;
+            const newMsgs = data.filter(m=>m.id>lastId).sort((a,b)=>a.id-b.id);
+            if(newMsgs.length){
+                const wrapper = document.querySelector('.chat-wrapper');
+                newMsgs.forEach(m=>{
+                    wrapper.appendChild(renderMessage(m));
+                    lastId = Math.max(lastId, m.id);
+                });
+            }
+        }catch(e){
+            console.error('poll err', e);
+        }
+    }
+
+    setInterval(poll, 3000);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block header %}
+<h1>{% block title %}Registrarse{% endblock %}</h1>
+{% endblock %}
+
+{% block content%}
+
+{% if session.username %}
+
+<p>You are logged in as '{{ session.username }}' </p>
+<br>
+<a href="/logout">Log out</a>
+
+<!-- If not logged in-->
+{% else %}
+
+<form action="/new_user" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+        <fieldset>
+        <legend>Registro</legend>
+        <p>Nombre de usuario:<br>
+            <input type="text" name="username" maxlength="20" autocomplete="off" required></p>
+        <p>Contraseña:<br>
+            <input type="password" name="password" maxlength="30" required></p><br>
+
+        <input type="submit" value="Registrar">
+    </fieldset>
+</form>
+
+{% endif %}
+
+{% endblock %}
