@@ -1,0 +1,16 @@
+[Unit]
+Description=Chat App (Waitress)
+After=network.target
+
+[Service]
+Type=simple
+User=ramon
+WorkingDirectory=/home/ramon/Documents/GitHub/Chat
+# Ensure the venv bin is in PATH so waitress-serve is available
+Environment=PATH=/home/ramon/Documents/GitHub/Chat/.venv/bin:/usr/bin:/bin
+ExecStart=/bin/bash -c '/home/ramon/Documents/GitHub/Chat/start_waitress.sh >> /home/ramon/Documents/GitHub/Chat/chat.log 2>&1'
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
