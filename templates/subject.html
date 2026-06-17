@@ -1,78 +1,83 @@
 {% extends "base.html" %}
+{% block title %}{{ subject_name }}{% endblock %}
 
 {% block header %}
-
-<h1>{% block title %} {{ subject_name }} {% endblock %} </h1>
-<p style="font-size:16px;">'{{ content }}'</p>
-
-
+<div class="mb-6">
+    <a href="{{ url_for('subjects') }}" class="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 transition-colors duration-200 hover:text-indigo-400">
+        ← Volver a temas
+    </a>
+    <h1 class="text-2xl font-semibold text-white">{{ subject_name }}</h1>
+    {% if content %}
+    <p class="mt-1 text-sm text-slate-400">{{ content }}</p>
+    {% endif %}
+</div>
 {% endblock %}
 
-{% block content%}
-
+{% block content %}
 {% if session.username %}
 
-
 {% if require == 1 and hasRight != True and session.admin != True %}
-
-<div>
-    <h2>Esta área está protegida por contraseña</h2>
-    <form action="/subject_login" method="POST">
+<div class="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-800/50 p-8 shadow-xl">
+    <div class="mb-6 text-center">
+        <span class="text-3xl">🔒</span>
+        <h2 class="mt-3 text-lg font-semibold text-white">Área protegida</h2>
+        <p class="mt-1 text-sm text-slate-400">Introduce la contraseña para acceder a {{ subject_name }}</p>
+    </div>
+    <form action="{{ url_for('subject_login') }}" method="POST" class="space-y-4">
         <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-        <fieldset>
-            <legend>Acceder a {{ subject_name }}</legend>
-            <input type="hidden" name="id" value="{{ id }}">
-            <p>Contraseña:<br>
-                <input type="password" name="password" required></p>
-            <input type="submit" value="Iniciar sesión">
-        </fieldset>
+        <input type="hidden" name="id" value="{{ id }}">
+        <div>
+            <label class="mb-1.5 block text-sm font-medium text-slate-300">Contraseña</label>
+            <input type="password" name="password" required
+                class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-white transition-all duration-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/50">
+        </div>
+        <button type="submit"
+            class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-all duration-200 hover:bg-indigo-500">
+            Acceder
+        </button>
     </form>
 </div>
 
-<!-- Has right to room or room is public -->
 {% else %}
-
-<p>Puedes crear una nueva sala <a href="/create/id={{ id }}">aquí</a></p>
-
-
-<div class="grid-wrapper">
-
-    {% if rooms is defined and rooms|length > 0 %}
-
-    <h3 style="text-align: center;">Entra en una sala para chatear</h3>
-
-    <ul class="grid-list">
-        {% for room in rooms %}
-        <a href="{{ url_for('room', id=room[0]) }}">
-            <li>
-                <p>
-                    {{ room[1] }}
-                </p>
-            </li>
-            {% endfor %}
-        </a>
-    </ul>
-    {% else %}
-    <p>{{ subject_name }} aún no tiene salas</p>
-    {% endif %}
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-sm text-slate-400">Entra en una sala para chatear</p>
+    <a href="{{ url_for('create', id=id) }}"
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition-all duration-200 hover:bg-indigo-500">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        Nueva sala
+    </a>
 </div>
 
-
-{% endif%}
-
-<!-- If not logged in-->
+{% if rooms is defined and rooms|length > 0 %}
+<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for room in rooms %}
+    <a href="{{ url_for('room', id=room[0]) }}"
+        class="group flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-800/50 p-4 transition-all duration-200 hover:border-indigo-500/50 hover:bg-slate-800">
+        <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600/20 text-indigo-400 transition-colors duration-200 group-hover:bg-indigo-600/30">#</span>
+        <span class="font-medium text-white group-hover:text-indigo-300 transition-colors duration-200">{{ room[1] }}</span>
+    </a>
+    {% endfor %}
+</div>
 {% else %}
-
-    <p>
-    Inicia sesión para ver las salas
-    <br>
-    <a href="/">Inicia sesión</a>
-    <br>
-    o
-    <br>
-    <a href="/register">Regístrate</a>
-</p>
+<div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-700 py-16 text-center">
+    <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800 text-slate-500">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+    </div>
+    <p class="text-base font-medium text-slate-400">{{ subject_name }} aún no tiene salas</p>
+    <p class="mt-1 text-sm text-slate-600">Crea la primera sala para empezar</p>
+    <a href="{{ url_for('create', id=id) }}" class="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:bg-indigo-500">Crear sala</a>
+</div>
+{% endif %}
 
 {% endif %}
 
+{% else %}
+<div class="rounded-2xl border border-slate-800 bg-slate-800/50 p-8 text-center">
+    <p class="text-slate-400">Inicia sesión para ver las salas</p>
+    <div class="mt-4 flex justify-center gap-3">
+        <a href="{{ url_for('index') }}" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:bg-indigo-500">Iniciar sesión</a>
+        <a href="{{ url_for('register') }}" class="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300 transition-all duration-200 hover:bg-slate-800">Registrarse</a>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

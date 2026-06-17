@@ -26,6 +26,26 @@ def create_room():
         return redirect(url_for("subject", id=subject_id))
 
 
+def _room_context(room_id, name, owner, messages=None):
+    subject_id = room_service.get_subject(room_id, db)
+    subject_data = subject_service.get_subject(subject_id, db)
+    subject_name = subject_data[1] if subject_data else ""
+    rooms = subject_service.get_rooms(subject_id, db)
+    subjects = subject_service.get_subjects(db)
+    ctx = dict(
+        id=room_id,
+        name=name,
+        owner=owner,
+        subject_id=subject_id,
+        subject_name=subject_name,
+        rooms=rooms,
+        subjects=subjects,
+    )
+    if messages:
+        ctx["messages"] = messages
+    return ctx
+
+
 @app.route("/room/id=<int:id>")
 def room(id):
     user_id = session["id"]
@@ -39,10 +59,8 @@ def room(id):
             name = roomData[1]
             username = roomData[2]
             messages = room_service.get_messages(room_id, db)
-            if messages:
-                return render_template("room.html", id=room_id, name=name,  owner=username, messages=messages)
-            else:
-                return render_template("room.html", id=room_id, name=name,  owner=username)
+            ctx = _room_context(room_id, name, username, messages if messages else None)
+            return render_template("room.html", **ctx)
         else:
             flash("Sala no encontrada", "error")
             return redirect(url_for("subjects"))

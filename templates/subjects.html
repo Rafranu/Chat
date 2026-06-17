@@ -1,66 +1,58 @@
 {% extends "base.html" %}
-
-{% block title %} Temas {% endblock %}
+{% block title %}Temas{% endblock %}
 
 {% block header %}
-
-<h1> Temas </h1>
-
+<div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-2xl font-semibold text-white">Temas</h1>
+        <p class="mt-1 text-sm text-slate-400">Selecciona una asignatura para ver sus salas</p>
+    </div>
+    {% if session.username %}
+    <a href="{{ url_for('create', id=0) }}"
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition-all duration-200 hover:bg-indigo-500">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        Nuevo tema
+    </a>
+    {% endif %}
+</div>
 {% endblock %}
 
-{% block content%}
-
+{% block content %}
 {% if session.username %}
 
-<p>Puedes crear un nuevo tema <a href="/create/id=0">aquí</a></p>
-
-<div class="grid-wrapper">
-
-    {% if subjects is defined %}
-
-    <h3 style="text-align: center;">Selecciona un tema</h3>
-
-    <ul class="grid-list">
-
-        {% for subject in subjects %}
-
-        {% if subject[2] ==  0 %}
-
-        <a href="{{ url_for('subject', id=subject[0]) }}">
-            <li>
-                <p>{{ subject[1] }}</p>
-            </li>
-        </a>
-
-        <!-- Subject is not public -->
-        {% else %}
-        <a href="{{ url_for('subject', id=subject[0]) }}">
-            <li>
-                <p>{{ subject[1] }} 🔐</p>
-            </li>
-        </a>
-        {% endif %}
-
-        {% endfor %}
-
-    </ul>
-
-    {% endif %}
-
+{% if subjects is defined and subjects %}
+<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for subject in subjects %}
+    <a href="{{ url_for('subject', id=subject[0]) }}"
+        class="group rounded-xl border border-slate-800 bg-slate-800/50 p-5 transition-all duration-200 hover:border-indigo-500/50 hover:bg-slate-800 hover:shadow-lg hover:shadow-indigo-500/5">
+        <div class="flex items-start justify-between">
+            <span class="text-base font-medium text-white group-hover:text-indigo-300 transition-colors duration-200">{{ subject[1] }}</span>
+            {% if subject[2] == 1 %}
+            <span class="rounded-lg bg-slate-700/50 px-2 py-0.5 text-xs text-slate-400">🔒 Privado</span>
+            {% endif %}
+        </div>
+        <p class="mt-2 text-sm text-slate-500">Ver salas →</p>
+    </a>
+    {% endfor %}
 </div>
-
-<!-- If not logged in-->
 {% else %}
-
-<div>
-    <p>Debes iniciar sesión para ver los temas</p>
-    <a href="/">Inicia sesión</a>
-    <br>
-    o
-    <br>
-    <a href="/">Regístrate</a>
+<div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-700 py-16 text-center">
+    <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800 text-slate-500">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+    </div>
+    <p class="text-base font-medium text-slate-400">No hay temas todavía</p>
+    <p class="mt-1 text-sm text-slate-600">Crea el primero para empezar a chatear</p>
+    <a href="{{ url_for('create', id=0) }}" class="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:bg-indigo-500">Crear tema</a>
 </div>
-
 {% endif %}
 
+{% else %}
+<div class="rounded-2xl border border-slate-800 bg-slate-800/50 p-8 text-center">
+    <p class="text-slate-400">Debes iniciar sesión para ver los temas</p>
+    <div class="mt-4 flex justify-center gap-3">
+        <a href="{{ url_for('index') }}" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:bg-indigo-500">Iniciar sesión</a>
+        <a href="{{ url_for('register') }}" class="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300 transition-all duration-200 hover:bg-slate-800">Registrarse</a>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

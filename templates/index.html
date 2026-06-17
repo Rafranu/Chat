@@ -1,41 +1,54 @@
 {% extends "base.html" %}
-{% block title %} Inicio {% endblock %}
-
-{% block header %}
-
-<h1>Bienvenido a Chat404</h1>
-{{ message }}
-
-{% endblock %}
+{% block title %}Inicio{% endblock %}
 
 {% block content %}
+<div class="mx-auto max-w-md">
+    {% if session.username %}
+    <div class="rounded-2xl border border-slate-800 bg-slate-800/50 p-8 text-center shadow-xl">
+        <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-indigo-600/20 text-2xl font-bold text-indigo-400">
+            {{ session.username[0]|upper }}
+        </div>
+        <h1 class="text-xl font-semibold text-white">¡Hola, {{ session.username }}!</h1>
+        <p class="mt-2 text-sm text-slate-400">Has iniciado sesión correctamente</p>
+        <a href="{{ url_for('subjects') }}"
+            class="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition-all duration-200 hover:bg-indigo-500">
+            Ir a Temas
+        </a>
+        <a href="{{ url_for('logout') }}"
+            class="mt-3 inline-block text-sm text-slate-500 transition-colors duration-200 hover:text-red-400">
+            Cerrar sesión
+        </a>
+    </div>
+    {% else %}
+    <div class="rounded-2xl border border-slate-800 bg-slate-800/50 p-8 shadow-xl">
+        <div class="mb-6 text-center">
+            <span class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white shadow-lg shadow-indigo-500/20">Z</span>
+            <h1 class="mt-4 text-2xl font-semibold text-white">Bienvenido a Zas</h1>
+            <p class="mt-1 text-sm text-slate-400">Inicia sesión para chatear con tu equipo</p>
+        </div>
 
-{% if session.username %}
+        <form action="{{ url_for('login') }}" method="POST" class="space-y-4">
+            <div>
+                <label class="mb-1.5 block text-sm font-medium text-slate-300">Nombre de usuario</label>
+                <input type="text" name="username" placeholder="tu_usuario" maxlength="20" autocomplete="off" required
+                    class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-white placeholder-slate-500 transition-all duration-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/50">
+            </div>
+            <div>
+                <label class="mb-1.5 block text-sm font-medium text-slate-300">Contraseña</label>
+                <input type="password" name="password" placeholder="••••••••" maxlength="30" required
+                    class="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-white placeholder-slate-500 transition-all duration-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/50">
+            </div>
+            <button type="submit"
+                class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition-all duration-200 hover:bg-indigo-500 focus:ring-2 focus:ring-indigo-500/50">
+                Iniciar sesión
+            </button>
+        </form>
 
-<h4>Has iniciado sesión como '{{ session.username }}' </h4>
-Para chatear ve a <a href="/subjects">Temas</a>
-<p>o</p>
-<a href="/logout">Cerrar sesión</a>
-
-<!-- If not logged in-->
-{% else %}
-
-<h2> ¡Inicia sesión para chatear!</h2>
-
-<form action="/login" method="POST">
-    <fieldset>
-        <legend>Iniciar sesión</legend>
-        <p>Nombre de usuario:<br>
-            <input type="text" placeholder="Nombre de usuario.." name="username" maxlength="20" autocomplete="off" required></p>
-        <p>Contraseña:<br>
-            <input type="password" placeholder="Contraseña.." name="password" maxlength="30" required></p>
-        <input type="submit" value="Iniciar sesión"><br>
-        <p>¿Usuario nuevo?<br>
-            <a href="/register">Regístrate aquí</a>
+        <p class="mt-6 text-center text-sm text-slate-500">
+            ¿Usuario nuevo?
+            <a href="{{ url_for('register') }}" class="text-indigo-400 transition-colors duration-200 hover:text-indigo-300">Regístrate aquí</a>
         </p>
-    </fieldset>
-</form>
-
-{% endif %}
-
+    </div>
+    {% endif %}
+</div>
 {% endblock %}

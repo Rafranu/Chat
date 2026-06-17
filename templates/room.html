@@ -1,213 +1,271 @@
 {% extends "base.html" %}
+{% set hide_footer = true %}
 
-{% block header %}
-<h1>{% block title %} {{ name }} {% endblock %} </h1>
-<p>{{ content }}</p>
+{% block title %}{{ name }}{% endblock %}
 
-{% if owner == session.username or session.admin %}
-<p>
-    Puedes eliminar mensajes de esta sala <br>
-    o
-    eliminar la sala
-<form action="/delete_room" method="POST">
-    <input type="hidden" name="room_id" value="{{ id }}">
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-    
-    <input type="submit" value="Eliminar">
-</form>
-</p>
+{% block navbar %}{% endblock %}
 
-{% else %}
+{% block layout %}
+<div class="flex h-screen overflow-hidden bg-slate-900">
+    <div id="sidebar-overlay" class="fixed inset-0 z-30 hidden bg-black/60 backdrop-blur-sm lg:hidden"></div>
 
-<p>Propietario: <b style="font-size: 22px; color: #eb5e28;">{{ owner }}</b></p>
+    <!-- Left sidebar: profile + subjects -->
+    <aside id="subjects-sidebar"
+        class="fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900 transition-transform duration-200 lg:static lg:translate-x-0 -translate-x-full">
+        <div class="flex items-center gap-2 border-b border-slate-800 px-4 py-4">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">Z</span>
+            <span class="font-semibold text-white">Zas</span>
+        </div>
 
-{% endif %}
-
-{% endblock %}
-
-{% block content%}
-
-{% if session.username %}
-
-
-
-{% if messages is defined %}
-<h3>Mensajes</h3>
-<div class="chat-wrapper">
-    {% for message in messages %}
-    <!-- If users message or users room or admin session -->
-    {% if message[1] == session.username or session.username == owner or session.admin %}
-
-    <ul class="message-list">
-        <li>
-            <form action="/delete_message" method="POST">
-                <p class="message-paragraph">
-                    <input type="hidden" name="message_id" value=" {{ message[3] }}">
-                    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-                    <input type="submit" value="Eliminar">
-                    <b>{{message[1]}}</b>
-                    {{ message[0]}}
-                    {% if message[4] %}
-                        {% set fname = message[4] %}
-                        {% set ext = fname.rsplit('.', 1)[-1]|lower %}
-                        {% if ext in ['png','jpg','jpeg','gif'] %}
-                            <div><img src="{{ url_for('static', filename='uploads/' ~ fname) }}" alt="adjunto" style="max-width:300px;max-height:300px"></div>
-                        {% else %}
-                            <div><a href="{{ url_for('static', filename='uploads/' ~ fname) }}" download>Descargar adjunto</a></div>
-                        {% endif %}
+        {% if session.username %}
+        <div class="border-b border-slate-800 px-4 py-4">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600/30 text-sm font-semibold text-indigo-300">
+                    {{ session.username[0]|upper }}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-medium text-white">{{ session.username }}</p>
+                    {% if session.admin %}
+                    <p class="text-xs text-amber-400">Administrador</p>
+                    {% else %}
+                    <p class="text-xs text-slate-500">En línea</p>
                     {% endif %}
-                    <span>{{message[2].strftime('%d-%m-%y')}}</span>
-                </p>
-            </form>
-        </li>
-    </ul>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}"
+                class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-300 transition-all duration-200 hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400">
+                Cerrar sesión
+            </a>
+        </div>
+        {% endif %}
 
-    <!-- If message is not users -->
-    {% else %}
-    <ul class="message-list">
-        <li>
-            <p class="message-paragraph">
-                <b>{{message[1]}}</b>
-                {{ message[0] }}
-                {% if message[4] %}
+        <div class="flex items-center justify-between px-4 py-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Asignaturas</h2>
+            <a href="{{ url_for('create', id=0) }}" title="Nuevo tema"
+                class="rounded-lg p-1 text-slate-400 transition-all duration-200 hover:bg-slate-800 hover:text-indigo-400">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            </a>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto custom-scrollbar px-2 pb-4">
+            {% if subjects is defined and subjects %}
+            {% for subject in subjects %}
+            <a href="{{ url_for('subject', id=subject[0]) }}"
+                class="mb-0.5 flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition-all duration-200
+                {% if subject_id is defined and subject[0] == subject_id %}bg-indigo-600/20 text-indigo-300 ring-1 ring-indigo-500/50{% else %}text-slate-400 hover:bg-slate-800 hover:text-slate-200{% endif %}">
+                <span class="truncate">{{ subject[1] }}</span>
+                {% if subject[2] == 1 %}<span class="ml-auto text-xs">🔒</span>{% endif %}
+            </a>
+            {% endfor %}
+            {% else %}
+            <p class="px-3 py-4 text-center text-sm text-slate-500">No hay temas aún</p>
+            {% endif %}
+        </nav>
+
+        <div class="border-t border-slate-800 p-3">
+            <a href="{{ url_for('search') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-400 transition-all duration-200 hover:bg-slate-800 hover:text-slate-200">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                Buscar mensajes
+            </a>
+        </div>
+    </aside>
+
+    <!-- Middle sidebar: rooms -->
+    <aside id="rooms-sidebar"
+        class="fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900/95 transition-transform duration-200 lg:static lg:left-auto lg:w-56 lg:translate-x-0 -translate-x-full">
+        <div class="border-b border-slate-800 px-4 py-4">
+            <h2 class="truncate text-sm font-semibold text-white">{{ subject_name|default('Salas') }}</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Salas del tema</p>
+        </div>
+
+        <div class="px-3 py-3">
+            <a href="{{ url_for('create', id=subject_id) }}"
+                class="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition-all duration-200 hover:bg-indigo-500">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Nueva sala
+            </a>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto custom-scrollbar px-2 pb-4">
+            {% if rooms is defined and rooms %}
+            {% for room in rooms %}
+            <a href="{{ url_for('room', id=room[0]) }}"
+                class="mb-0.5 block truncate rounded-xl px-3 py-2 text-sm transition-all duration-200
+                {% if room[0] == id %}bg-slate-800 text-white ring-1 ring-indigo-500/50{% else %}text-slate-400 hover:bg-slate-800/70 hover:text-slate-200{% endif %}">
+                # {{ room[1] }}
+            </a>
+            {% endfor %}
+            {% else %}
+            <div class="px-3 py-8 text-center">
+                <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-800 text-slate-500">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                </div>
+                <p class="text-sm text-slate-500">Sin salas aún</p>
+                <p class="mt-1 text-xs text-slate-600">Crea la primera sala</p>
+            </div>
+            {% endif %}
+        </nav>
+    </aside>
+
+    <!-- Main chat area -->
+    <main class="flex min-w-0 flex-1 flex-col bg-slate-900">
+        {% if session.username %}
+        <!-- Mobile header -->
+        <header class="flex items-center gap-2 border-b border-slate-800 px-3 py-3 lg:hidden">
+            <button id="toggle-subjects" type="button" class="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-all duration-200" aria-label="Temas">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <button id="toggle-rooms" type="button" class="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-all duration-200" aria-label="Salas">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            </button>
+            <div class="min-w-0 flex-1">
+                <h1 class="truncate text-base font-semibold text-white"># {{ name }}</h1>
+                <p class="truncate text-xs text-slate-500">Propietario: {{ owner }}</p>
+            </div>
+            {% if owner == session.username or session.admin %}
+            <form action="{{ url_for('delete_room') }}" method="POST" onsubmit="return confirm('¿Eliminar esta sala?');">
+                <input type="hidden" name="room_id" value="{{ id }}">
+                <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                <button type="submit" class="rounded-lg p-2 text-slate-400 transition-all duration-200 hover:bg-red-500/20 hover:text-red-400" title="Eliminar sala">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+            </form>
+            {% endif %}
+        </header>
+
+        <!-- Desktop header -->
+        <header class="hidden items-center justify-between border-b border-slate-800 px-6 py-4 lg:flex">
+            <div>
+                <h1 class="text-lg font-semibold text-white"># {{ name }}</h1>
+                <p class="text-sm text-slate-500">Propietario: <span class="text-indigo-400">{{ owner }}</span></p>
+            </div>
+            {% if owner == session.username or session.admin %}
+            <form action="{{ url_for('delete_room') }}" method="POST" onsubmit="return confirm('¿Eliminar esta sala?');">
+                <input type="hidden" name="room_id" value="{{ id }}">
+                <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                <button type="submit" class="rounded-xl border border-slate-700 px-3 py-1.5 text-sm text-slate-400 transition-all duration-200 hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400">
+                    Eliminar sala
+                </button>
+            </form>
+            {% endif %}
+        </header>
+
+        <!-- Messages -->
+        <div id="messages-container" class="custom-scrollbar flex-1 overflow-y-auto px-4 py-4 lg:px-6">
+            {% if messages is defined and messages %}
+            {% for message in messages %}
+            <div class="message-item group flex gap-3 rounded-xl px-3 py-2 transition-all duration-200 hover:bg-slate-800/50" data-message-id="{{ message[3] }}">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600/30 text-xs font-semibold text-indigo-300">
+                    {{ message[1][0]|upper }}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-sm font-semibold text-slate-200">{{ message[1] }}</span>
+                        {% if message[2] %}
+                        <span class="text-xs text-slate-500">{{ message[2].strftime('%d/%m/%y %H:%M') }}</span>
+                        {% endif %}
+                    </div>
+                    <p class="mt-0.5 break-words text-sm text-slate-300">{{ message[0] }}</p>
+                    {% if message[4] %}
                     {% set fname = message[4] %}
                     {% set ext = fname.rsplit('.', 1)[-1]|lower %}
                     {% if ext in ['png','jpg','jpeg','gif'] %}
-                        <div><img src="{{ url_for('static', filename='uploads/' ~ fname) }}" alt="adjunto" style="max-width:300px;max-height:300px"></div>
+                    <img src="{{ url_for('static', filename='uploads/' ~ fname) }}" alt="adjunto" class="mt-2 max-h-48 max-w-xs rounded-lg border border-slate-700">
                     {% else %}
-                        <div><a href="{{ url_for('static', filename='uploads/' ~ fname) }}" download>Descargar adjunto</a></div>
+                    <a href="{{ url_for('static', filename='uploads/' ~ fname) }}" download class="mt-2 inline-flex items-center gap-1 text-sm text-indigo-400 hover:text-indigo-300 transition-colors duration-200">Descargar adjunto</a>
                     {% endif %}
+                    {% endif %}
+                </div>
+                {% if message[1] == session.username or session.username == owner or session.admin %}
+                <button type="button" class="delete-message-btn shrink-0 self-start rounded-lg p-1.5 text-slate-500 opacity-0 transition-all duration-200 hover:bg-red-500/20 hover:text-red-400 group-hover:opacity-100" data-message-id="{{ message[3] }}" title="Eliminar">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
                 {% endif %}
-                <span>{{message[2].strftime('%d-%m-%y')}}</span>
-            </p>
-        </li>
-    </ul>
-    {% endif %}
+            </div>
+            {% endfor %}
+            {% else %}
+            <div id="empty-state" class="flex h-full flex-col items-center justify-center py-16 text-center">
+                <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-800 text-slate-500">
+                    <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                </div>
+                <p class="text-base font-medium text-slate-400">Aún no hay mensajes</p>
+                <p class="mt-1 text-sm text-slate-600">Sé el primero en escribir algo</p>
+            </div>
+            {% endif %}
+        </div>
 
-    {% endfor %}
+        <!-- Message input -->
+        <div class="border-t border-slate-800 bg-slate-900/95 p-4 backdrop-blur-sm">
+            <form id="message-form" action="{{ url_for('send') }}" method="POST" enctype="multipart/form-data" class="flex items-end gap-2">
+                <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                <input type="hidden" name="room_id" value="{{ id }}">
+                <label class="file-input-label shrink-0 cursor-pointer rounded-xl border border-slate-700 bg-slate-800 p-2.5 text-slate-400 transition-all duration-200 hover:border-indigo-500/50 hover:text-indigo-400">
+                    <input type="file" name="file" accept="image/*,application/pdf,.txt,.zip,.doc,.docx">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+                </label>
+                <input type="text" name="content" placeholder="Escribe un mensaje en #{{ name }}…" autocomplete="off" maxlength="1200" required
+                    class="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm text-white placeholder-slate-500 transition-all duration-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/50">
+                <button type="submit"
+                    class="flex shrink-0 items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-white shadow-lg shadow-indigo-500/20 transition-all duration-200 hover:bg-indigo-500 focus:ring-2 focus:ring-indigo-500/50 disabled:opacity-50">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                </button>
+            </form>
+        </div>
+
+        {% else %}
+        <div class="flex flex-1 flex-col items-center justify-center px-6 text-center">
+            <p class="text-slate-400">Debes iniciar sesión para enviar mensajes</p>
+            <div class="mt-4 flex gap-3">
+                <a href="{{ url_for('index') }}" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:bg-indigo-500">Iniciar sesión</a>
+                <a href="{{ url_for('register') }}" class="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300 transition-all duration-200 hover:bg-slate-800">Registrarse</a>
+            </div>
+        </div>
+        {% endif %}
+    </main>
 </div>
-
-<!-- Room has no messages -->
-{% else %}
-
-<div>
-    <p>Aún no hay mensajes</p>
-    <br>
-</div>
-
-{% endif %}
-
-
-
-<form action="/send" method="POST" enctype="multipart/form-data">
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-    <input type="hidden" name="room_id" value="{{ id }}">
-
-    <div class="textarea-wrapper">
-        <input type="text" placeholder="Escribe un mensaje.." name="content" autocomplete="off" maxlength="1200" required>
-        <input type="file" name="file" accept="image/*,application/pdf,.txt,.zip,.doc,.docx">
-        <input type="submit" value="Enviar">
-    </div>
-
-</form>
-
-<!-- If not logged in-->
-{% else %}
-
-<p> Debes iniciar sesión para enviar mensajes en esta sala.</p>
-<br>
-<a href="/">Inicia sesión</a>
-<br>
-o
-<br>
-<a href="/register">Regístrate</a>
-
-{% endif %}
-
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
 <script>
-// Real-time updates: prefer EventSource (SSE), fallback to polling
-(()=>{
-    const roomId = {{ id }};
-    let lastId = 0;
-    // initialize lastId from rendered messages
-    (function initLast(){
-        const msgs = document.querySelectorAll('.message-list input[name="message_id"]');
-        if(msgs.length){
-            lastId = Math.max(...Array.from(msgs).map(i=>parseInt(i.value||0)||0));
-        }
-    })();
+document.addEventListener('DOMContentLoaded', function () {
+    {% if session.username %}
+    var config = {
+        roomId: {{ id }},
+        csrfToken: {{ session.csrf_token|tojson }},
+        currentUser: {{ session.username|tojson }},
+        roomOwner: {{ owner|tojson }},
+        isAdmin: {{ session.admin|tojson }},
+        canDelete: true
+    };
 
-    function renderMessage(m){
-        const ul = document.createElement('ul'); ul.className='message-list';
-        const li = document.createElement('li');
-        const p = document.createElement('p'); p.className='message-paragraph';
-        const b = document.createElement('b'); b.textContent = m.username;
-        p.appendChild(b);
-        p.appendChild(document.createTextNode(' ' + m.content));
-        if(m.attachment){
-            const ext = m.attachment.split('.').pop().toLowerCase();
-            if(['png','jpg','jpeg','gif'].includes(ext)){
-                const img = document.createElement('img');
-                img.src = '/static/uploads/' + m.attachment;
-                img.style.maxWidth='300px'; img.style.maxHeight='300px';
-                p.appendChild(document.createElement('br'));
-                p.appendChild(img);
-            } else {
-                const a = document.createElement('a'); a.href='/static/uploads/'+m.attachment; a.download = m.attachment; a.textContent = 'Descargar adjunto';
-                p.appendChild(document.createElement('br'));
-                p.appendChild(a);
-            }
-        }
-        const span = document.createElement('span');
-        span.textContent = m.created_at ? new Date(m.created_at).toLocaleString() : '';
-        p.appendChild(span);
-        li.appendChild(p); ul.appendChild(li);
-        return ul;
+    document.querySelectorAll('.delete-message-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var el = btn.closest('.message-item');
+            var messageId = btn.dataset.messageId;
+            var formData = new FormData();
+            formData.append('message_id', messageId);
+            formData.append('csrf_token', config.csrfToken);
+            fetch('/delete_message', {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function (res) {
+                if (!res.ok) throw new Error();
+                el.classList.add('animate-fade-out');
+                setTimeout(function () { el.remove(); }, 300);
+                if (window.ChatApp) window.ChatApp.showToast('Mensaje eliminado', 'message');
+            }).catch(function () {
+                if (window.ChatApp) window.ChatApp.showToast('No se pudo eliminar', 'error');
+            });
+        });
+    });
+
+    if (window.ChatRoom) {
+        ChatRoom.init(config);
+        ChatRoom.scrollToBottom(document.getElementById('messages-container'));
     }
-
-    // Try SSE first
-    if(window.EventSource){
-        try{
-            const es = new EventSource(`/stream/${roomId}`);
-            es.onmessage = function(e){
-                try{
-                    const m = JSON.parse(e.data);
-                    const wrapper = document.querySelector('.chat-wrapper');
-                    wrapper.appendChild(renderMessage(m));
-                    lastId = Math.max(lastId, m.id || lastId);
-                }catch(err){ console.error('sse parse', err) }
-            };
-            es.onerror = function(err){ console.error('SSE error', err) };
-            return; // SSE active, skip polling
-        }catch(e){
-            console.warn('SSE unavailable, falling back to polling', e);
-        }
-    }
-
-    // Fallback to polling
-    async function poll(){
-        try{
-            const res = await fetch(`/messages/${roomId}.json`);
-            if(!res.ok) return;
-            const data = await res.json();
-            if(!Array.isArray(data) || data.length===0) return;
-            const newMsgs = data.filter(m=>m.id>lastId).sort((a,b)=>a.id-b.id);
-            if(newMsgs.length){
-                const wrapper = document.querySelector('.chat-wrapper');
-                newMsgs.forEach(m=>{
-                    wrapper.appendChild(renderMessage(m));
-                    lastId = Math.max(lastId, m.id);
-                });
-            }
-        }catch(e){
-            console.error('poll err', e);
-        }
-    }
-
-    setInterval(poll, 3000);
-})();
+    {% endif %}
+});
 </script>
 {% endblock %}

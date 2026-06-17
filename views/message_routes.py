@@ -1,6 +1,6 @@
 from app import app
 from views import routes
-from flask import Flask, url_for, flash, redirect, render_template, request, session, Response, stream_with_context
+from flask import Flask, url_for, flash, redirect, render_template, request, session, Response, stream_with_context, jsonify
 from models import room_service, subject_service
 from db import db
 import os
@@ -12,6 +12,32 @@ from werkzeug.utils import secure_filename
 ALLOWED_EXT = {"png", "jpg", "jpeg", "gif", "pdf", "txt", "zip", "doc", "docx"}
 
 
+def wants_json():
+    return (
+        request.headers.get("X-Requested-With") == "XMLHttpRequest"
+        or "application/json" in request.headers.get("Accept", "")
+    )
+
+
+def message_payload(row, username):
+    created = row[4] if len(row) > 4 else None
+    if created is not None:
+        try:
+            created_s = created.isoformat()
+        except Exception:
+            created_s = str(created)
+    else:
+        created_s = None
+    attachment = row[5] if len(row) > 5 else None
+    return {
+        "id": row[0],
+        "username": username,
+        "content": row[3],
+        "created_at": created_s,
+        "attachment": attachment,
+    }
+
+
 @app.route("/send", methods=["POST"])
 def send():
     routes.check_token()
@@ -21,6 +47,8 @@ def send():
     subect_id = room_service.get_subject(room_id, db)
 
     if routes.word_too_long(content):
+        if wants_json():
+            return jsonify({"error": "El mensaje contiene una palabra demasiado larga"}), 400
         flash("El mensaje contiene una palabra demasiado larga", "message")
         return redirect(url_for("room", id=room_id))
 
@@ -53,22 +81,23 @@ def send():
             db.session.commit()
             # Push the newly created message to the room queue so SSE clients receive it
             try:
-                # fetch the latest message for this room
-                sel = db.session.execute("SELECT id, user_id, room_id, content, created_at, attachment FROM messages WHERE room_id = :room_id ORDER BY id DESC LIMIT 1", {"room_id": room_id})
+                sel = db.session.execute(
+                    """SELECT messages.id, messages.user_id, messages.room_id, messages.content,
+                       messages.created_at, messages.attachment, users.username
+                       FROM messages
+                       LEFT JOIN users ON messages.user_id = users.id
+                       WHERE messages.room_id = :room_id ORDER BY messages.id DESC LIMIT 1""",
+                    {"room_id": room_id},
+                )
                 row = sel.fetchone()
                 if row:
-                    msg = {
-                        'id': row[0],
-                        'user_id': row[1],
-                        'room_id': row[2],
-                        'content': row[3],
-                        'created_at': str(row[4]) if row[4] is not None else None,
-                        'attachment': row[5]
-                    }
+                    msg = message_payload(row, row[6] or session.get("username"))
                     try:
                         app.room_queues[int(room_id)].put(msg)
                     except Exception:
                         pass
+                    if wants_json():
+                        return jsonify(msg)
             except Exception:
                 pass
             # Debug: verify insert visible to this DB session
@@ -86,13 +115,18 @@ def send():
                 import traceback
                 traceback.print_exc()
         except Exception:
-            # log exception for debugging, then redirect
             import traceback
             traceback.print_exc()
+            if wants_json():
+                return jsonify({"error": "Error al enviar el mensaje"}), 500
             return redirect(url_for("subjects"))
         else:
+            if wants_json():
+                return jsonify({"error": "Mensaje enviado pero no se pudo recuperar"}), 500
             return redirect(url_for("room", id=room_id))
     else:
+        if wants_json():
+            return jsonify({"error": "Sin permiso"}), 403
         return redirect(url_for("subjects"))
 
 
@@ -100,7 +134,7 @@ def send():
 def delete_message():
     routes.check_token()
     user_id = session["id"]
-    message_id = request.form["message_id"]
+    message_id = request.form["message_id"].strip()
     page = request.referrer
     try:
         if session["admin"]:
@@ -111,10 +145,14 @@ def delete_message():
             sql = "UPDATE messages SET visible = 0 WHERE id = :id AND user_id = :user_id"
             db.session.execute(sql, {"id": message_id, "user_id": user_id})
             db.session.commit()
-    except:
+    except Exception:
+        if wants_json():
+            return jsonify({"error": "Error al eliminar el mensaje"}), 500
         flash("Error al eliminar el mensaje", "error")
         return redirect(url_for("subjects"))
     else:
+        if wants_json():
+            return jsonify({"success": True, "message_id": message_id})
         flash("Mensaje eliminado", "message")
         return redirect(page)
 
@@ -176,8 +214,6 @@ def messages_json(room_id):
 
     from flask import jsonify
     return jsonify(out)
-
-
 
 @app.route('/stream/<int:room_id>')
 def stream_messages(room_id):
