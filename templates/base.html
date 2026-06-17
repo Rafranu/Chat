@@ -1,65 +1,104 @@
 <!DOCTYPE html>
-
+<html lang="es" class="dark h-full">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="Ville Manninen">
-    <title>{% block title %}{% endblock %} - Zas</title>
+    <title>{% block title %}Zas{% endblock %} · Zas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                        }
+                    },
+                    animation: {
+                        'fade-out': 'fadeOut 0.3s ease-out forwards',
+                        'slide-in': 'slideIn 0.25s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeOut: {
+                            '0%': { opacity: '1', transform: 'translateX(0)' },
+                            '100%': { opacity: '0', transform: 'translateX(8px)' },
+                        },
+                        slideIn: {
+                            '0%': { opacity: '0', transform: 'translateX(100%)' },
+                            '100%': { opacity: '1', transform: 'translateX(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="shortcut icon" href="{{ url_for('static', filename='404.ico') }}">
+    {% block head %}{% endblock %}
 </head>
-
-<body>
-    <div class="mainTitle">
-        <h1>Zas</h1>
-    </div>
-
-    <div class="navbar">
-        <nav>
-            <ul>
-                <li><a href="/">Inicio</a></li>
-                <li><a href="/subjects">Temas</a></li>
-                <li><a href="/search">Buscar</a></li>
-                <li><a href="/register">Registro</a></li>
+<body class="h-full bg-slate-900 text-slate-100 antialiased">
+    {% block navbar %}
+    <header class="border-b border-slate-800 bg-slate-900/95 backdrop-blur-sm sticky top-0 z-40">
+        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+            <a href="{{ url_for('index') }}" class="flex items-center gap-2 transition-all duration-200 hover:opacity-80">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white shadow-lg shadow-indigo-500/20">Z</span>
+                <span class="text-lg font-semibold tracking-tight text-white">Zas</span>
+            </a>
+            <nav class="flex items-center gap-1 sm:gap-2">
+                <a href="{{ url_for('index') }}" class="rounded-lg px-3 py-1.5 text-sm text-slate-400 transition-all duration-200 hover:bg-slate-800 hover:text-white">Inicio</a>
+                <a href="{{ url_for('subjects') }}" class="rounded-lg px-3 py-1.5 text-sm text-slate-400 transition-all duration-200 hover:bg-slate-800 hover:text-white">Temas</a>
+                <a href="{{ url_for('search') }}" class="rounded-lg px-3 py-1.5 text-sm text-slate-400 transition-all duration-200 hover:bg-slate-800 hover:text-white">Buscar</a>
                 {% if session.username %}
-                <li style="float:right;"><a href="/logout">Cerrar sesión</a></li>
-                <li style="float:right;">{{ session.username }}</li>
+                <span class="hidden sm:inline rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-slate-300">{{ session.username }}</span>
+                <a href="{{ url_for('logout') }}" class="rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-slate-300 transition-all duration-200 hover:bg-red-500/20 hover:text-red-400">Salir</a>
                 {% else %}
-                <li><a href="/">Iniciar sesión</a></li>
+                <a href="{{ url_for('register') }}" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition-all duration-200 hover:bg-indigo-500">Registro</a>
                 {% endif %}
-            </ul>
-        </nav>
-    </div>
-
-    <div class="content">
-        <div class="pagetitle">
-            {% if session.admin %}
-            <b>Sesión administrador &#128275</b>
-            {% endif %}
-            {% block header %}{% endblock %}
-            {% with messages = get_flashed_messages() %}
-            {% if messages %}
-            <div class=flash>
-                <ul>
-                    {% for message in messages %}
-                    <li>{{ message }}</li>
-                    {% endfor %}
-                </ul>
-            </div>
-            {% endif %}
-            {% endwith %}
-            <br>
+            </nav>
         </div>
+    </header>
+    {% endblock %}
 
-        {% block content %}{%  endblock %}
+    {% block layout %}
+    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {% if session.admin %}
+        <div class="mb-4 inline-flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-sm text-amber-300">
+            <span>🔑</span> Sesión administrador
+        </div>
+        {% endif %}
+        {% block header %}{% endblock %}
+        {% block content %}{% endblock %}
+    </main>
+    {% endblock %}
 
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="toast pointer-events-auto animate-slide-in flex items-start gap-3 rounded-xl border px-4 py-3 shadow-xl backdrop-blur-sm transition-all duration-200
+            {% if category == 'error' %}border-red-500/30 bg-red-950/90 text-red-100
+            {% else %}border-indigo-500/30 bg-slate-800/95 text-slate-100{% endif %}">
+            <p class="text-sm">{{ message }}</p>
+            <button type="button" class="toast-dismiss ml-2 shrink-0 text-slate-400 hover:text-white transition-colors duration-200" aria-label="Cerrar">&times;</button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
     </div>
 
-    <div class="endtext">
-        <hr>
-        <br>
-        <p>El repositorio en GitHub de este sitio está disponible <a href="https://github.com/Viltska/python-chat-app">aquí</a>
-        </p>
-        <br>
-    </div>
+    {% block footer %}
+    {% if not hide_footer %}
+    <footer class="border-t border-slate-800 py-6 text-center text-sm text-slate-500">
+        <p>Repositorio en <a href="https://github.com/Viltska/python-chat-app" class="text-indigo-400 transition-colors duration-200 hover:text-indigo-300">GitHub</a></p>
+    </footer>
+    {% endif %}
+    {% endblock %}
 
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
 </body>
+</html>
